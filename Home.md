@@ -144,3 +144,22 @@ $class("app.LoginView",{
 });
 ```
 LoginView即登录页面，在LoginView中使用app.AvatarView来展示用户头像，并监听UITextField组件的onEditingDidEnd事件，以动态改变登录用户名对应的用户头像。通过引入ModelView，可有效的将显示业务中的临时交互逻辑放在ModelView中，而避免将显示逻辑代码写在Controller中。
+### Controller:登录页面
+```javascript
+$class("app.Main",{
+	$extends : "jsa.cocoa.JSAUIViewController",
+	getView : function(viewController){
+		var lastloginUser = app.UserManagerModel.lastloginUser();
+		this.loginView = new app.LoginView(lastloginUser);
+		return this.loginView;
+	},
+	onLogin:function(object,userInfo){
+		console.log("User:"+userInfo.username+" Password:"+userInfo.password);
+	}
+});
+```
+在将显示逻辑分离到ModelView后，Controller的职责就更加清晰了，getView方法中获得页面所需的Model数据，并用Model数据初始化页面对应的ModelView对象。
+
+onLogin方法处理loginView视图中的登录事件。
+
+该DEMO的可运行版本已包含在[JSAUIKitCocoaDemo](https://github.com/JSAppSugar/JSAUIKitCocoa)，JS脚本地址:https://github.com/JSAppSugar/JSAUIKitCocoa/tree/master/JSAUIKitCocoaDemo/JSApp/app
