@@ -5,7 +5,7 @@ JSAUIKitCocoa是为使用JavaScript混合Objective-C开发iOS应用提供的MVC�
 - [MMVVC模式应用架构](https://github.com/JSAppSugar/JSAppSugar/wiki/应用架构)
 - [访问JSAppSugar文档了解](https://github.com/JSAppSugar/JSAppSugar/wiki)
 
-## 使用MMVVC模式构建应用程序
+## 使用MMVVC模式构建混合编程应用程序
 
 我们将用MMVVC模式创建这样一个应用界面
 
@@ -27,3 +27,37 @@ $class("app.UserManagerModel",{
 ```
 lastloginUser方法返回最后一次登录的用户信息，即Domain-value Object。
 
+### ModelView:用户头像
+```javascript
+$class("app.AvatarView",{
+	$init : function(param){
+		this.textView = $new("UILabel","initWithJSAParam:",{
+			fontSize:12,
+			textColor:"#FFFFFF",
+			textAlignment:"center"
+		});
+		var avatarView = $new("MyRelativeLayout","initWithJSAParam:",Object.assign(param,{
+			backgroundColor:"#03A9F4",
+			subviews:[
+			{
+				view:this.textView,
+				leftPos:5,
+				topPos:5,
+				rightPos:5,
+				bottomPos:5,
+			}
+			]
+		}));
+		//这里是一个小技巧，将一个非OC代理对象转换为OC代理对象，以便该对象传递到OC系统时转换为OC对象
+		this.$this = avatarView.$this;
+	},
+	setName:function(name){
+		name = name.trim();
+		if(name == ""){
+			name = "Unknown";
+		}
+		this.textView.invoke("setText:",name);
+	}
+});
+```
+用户头像是一个ModelView，即和业务逻辑相关的View，这个View将显示用户头像，并可以重新设置用户名(setName方法),setName方法在此DEMO实现中只是将头像中的文本设置为新的名字，真实业务场景可以调用Model层方法获取用户名对应的图片，然后修改头像图片。相比ViewMode的Data-Bind，ModelView可以包含更加复杂的显示转换逻辑。同时这个ModelView可以复用到任何需要展示用户头像的地方。
