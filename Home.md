@@ -63,4 +63,84 @@ $class("app.AvatarView",{
 用户头像是一个ModelView，即和业务逻辑相关的View，这个View将显示用户头像，并可以重新设置用户名(setName方法),setName方法在此DEMO实现中只是将头像中的文本设置为新的名字，真实业务场景可以调用Model层方法获取用户名对应的图片，然后修改头像图片。相比ViewMode的Data-Bind，ModelView可以包含更加复杂的显示转换逻辑。同时这个ModelView可以复用到任何需要展示用户头像的地方。
 
 **使用OC编写ModelView**
+
 如果这个ModelView的显示逻辑更为复杂，如处理复杂动画显示，则这个ModelView可直接使用OC编写，即编写一个UIView的继承类，在这个例子中，AvatarView实际是一个MyRelativeLayout(MyLayout框架中的相对布局UIView)对象，AvatarView使用JS脚本编写显示业务逻辑，在MyRelativeLayout中放入了一个UILabel以显示用户名文本。
+
+ModelView中使用的OC原生类，如MyRelativeLayout、UILabel，因为其与业务逻辑无关，则可视为View层组件。
+
+### ModelView:登录界面
+```javascript
+$class("app.LoginView",{
+	$init : function(lastloginUser){
+		this.avatarView = new app.AvatarView({
+			width:80,height:80
+		});
+		this.avatarView.setName(lastloginUser.username);
+		this.userNameInput = $new("UITextField","initWithJSAParam:",{
+			width:200,height:30,borderStyle:"RoundedRect",
+			placeholder:"用户名",
+			text:lastloginUser.username,
+			onEditingDidEnd:function(view){
+				jsa.cocoa.UIResponder.fromNative(view).dispatch("onEditingDidEnd",null,null);
+			}
+		});
+		this.passwordInput = $new("UITextField","initWithJSAParam:",{
+			width:200,height:30,borderStyle:"RoundedRect",secureTextEntry : true,
+			placeholder:"密码",
+			text:lastloginUser.password,
+		});
+		var loginView = $new("MyRelativeLayout","initWithJSAParam:",{
+			subviews:[
+			{
+				id : "avatar",
+				view:this.avatarView,
+				topPos :{value : "safeAreaMargin",offset : 20},
+				centerXPos : 0,
+			},
+			{
+				id:"username",
+				view:this.userNameInput,
+				topPos :{id : "avatar",pos : "bottomPos",offset : 10,},
+				centerXPos : 0,
+			},
+			{
+				id:"password",
+				view:this.passwordInput,
+				topPos :{id : "username",pos : "bottomPos",offset : 10,},
+				centerXPos : 0,
+			},{
+				view:jsa.cocoa.UIButton.button({
+					type:"System",
+					width:50,
+					height:30,
+					title:"登录",
+					onClick:function(view){
+						jsa.cocoa.UIResponder.fromNative(view).dispatch("onLoginClicked",null,null);
+					}
+				}),
+				topPos :{id : "password",pos : "bottomPos",offset : 10,},
+				centerXPos : 0,
+			}
+			]
+		});
+		jsa.cocoa.UIResponder.fromNative(loginView.$this).setObserver(this);
+		this.$this = loginView.$this;
+	},
+	onEditingDidEnd:function(){
+		//在用户名输入结束后，将新的用户名更新到avatarView
+		var username = this.userNameInput.invoke("text");
+		this.avatarView.setName(username);
+	},
+	onLoginClicked:function(){
+		//当点击登录按钮时，发出登录事件，并在事件对象中加入登录表单对象的值(类似于form的post)
+		var username = this.userNameInput.invoke("text");
+		var password = this.passwordInput.invoke("text");
+		//抛出事件，Controller可监听该事件以处理登录事件
+		jsa.cocoa.UIResponder.fromNative(this.$this).dispatch("onLogin",null,{
+			username:username,
+			password:password
+		});
+	}
+});
+```
+LoginView即登录页面，在LoginView中使用app.AvatarView来展示用户头像，并监听UITextField组件的onEditingDidEnd事件，以动态改变登录用户名对应的用户头像。通过引入ModelView，可有效的将显示业务中的临时交互逻辑放在ModelView中，而避免将显示逻辑代码写在Controller中。
